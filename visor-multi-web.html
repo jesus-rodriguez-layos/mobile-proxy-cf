@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Web Viewer</title>
+    <style>
+        /* Reset and base configuration */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #1a1a1a;
+        }
+
+        /* Main container */
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Control panel */
+        .control-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+        }
+
+        .control-panel h1 {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Control buttons */
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn.active {
+            background: white;
+            color: #667eea;
+            border-color: white;
+            font-weight: 600;
+        }
+
+        /* Synchronized scroll button */
+        .btn-sync {
+            background: rgba(52, 211, 153, 0.2);
+            border-color: rgba(52, 211, 153, 0.3);
+        }
+
+        .btn-sync:hover {
+            background: rgba(52, 211, 153, 0.3);
+            border-color: rgba(52, 211, 153, 0.5);
+        }
+
+        .btn-sync.active {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        /* Device mode selector */
+        .device-mode-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .device-mode-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .device-mode-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .device-mode-btn.active {
+            background: rgba(255, 255, 255, 0.25);
+            font-weight: 600;
+        }
+
+        /* Synchronized scroll control */
+        .sync-scroll-control {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+        }
+
+        .sync-scroll-control.active {
+            display: flex;
+        }
+
+        .sync-scroll-control label {
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .scroll-slider {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .scroll-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .scroll-slider::-webkit-slider-thumb:hover {
+            background: #059669;
+            transform: scale(1.1);
+        }
+
+        .scroll-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .scroll-slider::-moz-range-thumb:hover {
+            background: #059669;
+            transform: scale(1.1);
+        }
+
+        .scroll-percentage {
+            color: #10b981;
+            font-weight: 600;
+            font-size: 0.9rem;
+            min-width: 45px;
+            text-align: right;
+        }
+
+        /* Grid container - Horizontal columns layout */
+        .grid-container {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            gap: 2px;
+            background-color: #2a2a2a;
+            padding: 2px;
+            overflow-x: auto;
+        }
+
+        /* Each iframe container */
+        .web-frame {
+            position: relative;
+            background: white;
+            overflow: hidden;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            min-width: 400px;
+            flex: 1;
+        }
+
+        /* URL bar */
+        .url-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            border-bottom: 1px solid #d1d5db;
+        }
+
+        .url-label {
+            color: #374151;
+            font-size: 0.75rem;
+            font-weight: 600;
+            min-width: 50px;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            background: white;
+            color: #374151;
+            transition: all 0.2s ease;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .url-go-btn {
+            padding: 6px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .url-go-btn:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .url-go-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Iframe container */
+        .iframe-container {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Hide iframes based on layout */
+        .grid-container.layout-3 .web-frame:nth-child(n+4) {
+            display: none;
+        }
+
+        .grid-container.layout-4 .web-frame:nth-child(n+5) {
+            display: none;
+        }
+
+        .grid-container.layout-5 .web-frame:nth-child(n+6) {
+            display: none;
+        }
+
+
+        /* Iframe */
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* Loading indicator */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #667eea;
+            font-size: 0.9rem;
+            z-index: 5;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid rgba(102, 126, 234, 0.1);
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+
+        /* Responsive for small screens */
+        @media (max-width: 768px) {
+            .control-panel {
+                flex-direction: column;
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .control-panel h1 {
+                font-size: 1rem;
+            }
+
+            .btn {
+                padding: 6px 15px;
+                font-size: 0.85rem;
+            }
+
+            .sync-scroll-control {
+                flex-wrap: wrap;
+                padding: 10px 15px;
+            }
+
+            .sync-scroll-control label {
+                font-size: 0.85rem;
+            }
+
+            .scroll-percentage {
+                font-size: 0.85rem;
+            }
+
+            .url-bar {
+                padding: 6px 8px;
+                flex-wrap: wrap;
+            }
+
+            .url-label {
+                font-size: 0.7rem;
+                min-width: 45px;
+            }
+
+            .url-input {
+                font-size: 0.75rem;
+                padding: 5px 8px;
+            }
+
+            .url-go-btn {
+                padding: 5px 12px;
+                font-size: 0.7rem;
+            }
+
+            .grid-container {
+                flex-direction: column;
+            }
+
+            .web-frame {
+                min-width: 100%;
+                height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control panel -->
+        <div class="control-panel">
+            <h1>📱 Multi-Web Viewer</h1>
+            <div class="controls">
+                <button class="btn active" onclick="setLayout(3)">3 Webs</button>
+                <button class="btn" onclick="setLayout(4)">4 Webs</button>
+                <button class="btn" onclick="setLayout(5)">5 Webs</button>
+                <button class="btn btn-sync" onclick="toggleSyncScroll()">🔄 Scroll Sync</button>
+                
+                <div class="device-mode-selector">
+                    <button class="device-mode-btn" id="mobileBtn" onclick="setDeviceMode('mobile')">
+                        📱 Mobile
+                    </button>
+                    <button class="device-mode-btn active" id="desktopBtn" onclick="setDeviceMode('desktop')">
+                        🖥️ Desktop
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Synchronized scroll control -->
+        <div class="sync-scroll-control" id="syncScrollControl">
+            <label for="scrollSlider">📜 Scroll:</label>
+            <input 
+                type="range" 
+                id="scrollSlider" 
+                class="scroll-slider" 
+                min="0" 
+                max="100" 
+                value="0"
+                oninput="syncScroll(this.value)"
+            >
+            <span class="scroll-percentage" id="scrollPercentage">0%</span>
+        </div>
+
+        <!-- Iframes grid -->
+        <div class="grid-container layout-3" id="gridContainer">
+            <!-- Web 1 -->
+            <div class="web-frame">
+                <div class="url-bar">
+                    <span class="url-label">Web 1:</span>
+                    <input 
+                        type="text" 
+                        class="url-input" 
+                        id="urlInput1" 
+                        placeholder="URL or search (opens in new tab)"
+                        onkeypress="if(event.key === 'Enter') loadUrl(1)"
+                    >
+                    <button class="url-go-btn" onclick="loadUrl(1)">Go</button>
+                </div>
+                <div class="iframe-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        Loading...
+                    </div>
+                    <iframe id="iframe1" src="" loading="lazy"></iframe>
+                </div>
+            </div>
+
+            <!-- Web 2 -->
+            <div class="web-frame">
+                <div class="url-bar">
+                    <span class="url-label">Web 2:</span>
+                    <input 
+                        type="text" 
+                        class="url-input" 
+                        id="urlInput2" 
+                        placeholder="URL or search (opens in new tab)"
+                        onkeypress="if(event.key === 'Enter') loadUrl(2)"
+                    >
+                    <button class="url-go-btn" onclick="loadUrl(2)">Go</button>
+                </div>
+                <div class="iframe-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        Loading...
+                    </div>
+                    <iframe id="iframe2" src="" loading="lazy"></iframe>
+                </div>
+            </div>
+
+            <!-- Web 3 -->
+            <div class="web-frame">
+                <div class="url-bar">
+                    <span class="url-label">Web 3:</span>
+                    <input 
+                        type="text" 
+                        class="url-input" 
+                        id="urlInput3" 
+                        placeholder="URL or search (opens in new tab)"
+                        onkeypress="if(event.key === 'Enter') loadUrl(3)"
+                    >
+                    <button class="url-go-btn" onclick="loadUrl(3)">Go</button>
+                </div>
+                <div class="iframe-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        Loading...
+                    </div>
+                    <iframe id="iframe3" src="" loading="lazy"></iframe>
+                </div>
+            </div>
+
+            <!-- Web 4 -->
+            <div class="web-frame">
+                <div class="url-bar">
+                    <span class="url-label">Web 4:</span>
+                    <input 
+                        type="text" 
+                        class="url-input" 
+                        id="urlInput4" 
+                        placeholder="URL or search (opens in new tab)"
+                        onkeypress="if(event.key === 'Enter') loadUrl(4)"
+                    >
+                    <button class="url-go-btn" onclick="loadUrl(4)">Go</button>
+                </div>
+                <div class="iframe-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        Loading...
+                    </div>
+                    <iframe id="iframe4" src="" loading="lazy"></iframe>
+                </div>
+            </div>
+
+            <!-- Web 5 -->
+            <div class="web-frame">
+                <div class="url-bar">
+                    <span class="url-label">Web 5:</span>
+                    <input 
+                        type="text" 
+                        class="url-input" 
+                        id="urlInput5" 
+                        placeholder="URL or search (opens in new tab)"
+                        onkeypress="if(event.key === 'Enter') loadUrl(5)"
+                    >
+                    <button class="url-go-btn" onclick="loadUrl(5)">Go</button>
+                </div>
+                <div class="iframe-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        Loading...
+                    </div>
+                    <iframe id="iframe5" src="" loading="lazy"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // URL CONFIGURATION
+        // ========================================
+        // Proxy URL - Your Cloudflare Worker
+        const PROXY_URL = 'https://visor.jrdev9.workers.dev';
+        
+        // Modify these URLs according to your needs
+        const webUrls = {
+            web1: '',
+            web2: '',
+            web3: '',
+            web4: '',
+            web5: ''
+        };
+
+        // ========================================
+        // GLOBAL VARIABLES FOR SCROLL SYNC
+        // ========================================
+        let syncScrollEnabled = false;
+
+        // ========================================
+        // GLOBAL VARIABLES FOR DEVICE MODE
+        // ========================================
+        let deviceMode = 'desktop'; // 'mobile' or 'desktop'
+
+        // ========================================
+        // INITIALIZATION
+        // ========================================
+        // Load URLs in iframes on startup
+        document.addEventListener('DOMContentLoaded', function() {
+            loadWebsites();
+            
+            // Hide loading indicators when iframes finish loading
+            document.querySelectorAll('iframe').forEach((iframe, index) => {
+                iframe.addEventListener('load', function() {
+                    const container = iframe.closest('.iframe-container');
+                    if (container) {
+                        const loadingDiv = container.querySelector('.loading');
+                        if (loadingDiv) {
+                            loadingDiv.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        });
+
+        // ========================================
+        // FUNCTION TO LOAD WEBSITES
+        // ========================================
+        function loadWebsites() {
+            // Load URLs in inputs (only if not empty)
+            for (let i = 1; i <= 5; i++) {
+                const url = webUrls[`web${i}`];
+                const input = document.getElementById(`urlInput${i}`);
+                const iframe = document.getElementById(`iframe${i}`);
+                
+                if (url && url.trim() !== '') {
+                    input.value = url;
+                    iframe.src = url;
+                } else {
+                    input.value = '';
+                    iframe.src = '';
+                }
+            }
+        }
+
+        // ========================================
+        // FUNCTION TO LOAD A SPECIFIC URL
+        // ========================================
+        function loadUrl(webNumber) {
+            const urlInput = document.getElementById(`urlInput${webNumber}`);
+            const iframe = document.getElementById(`iframe${webNumber}`);
+            let input = urlInput.value.trim();
+            
+            // Validate that it's not empty
+            if (!input) {
+                alert('Please enter a URL or search term');
+                return;
+            }
+            
+            let url;
+            
+            // Check if it's a URL or a search term
+            if (input.startsWith('http://') || input.startsWith('https://')) {
+                url = input;
+            } else if (input.includes('.') && !input.includes(' ') && input.split('.').length >= 2) {
+                // Looks like a domain (e.g., "example.com")
+                url = 'https://' + input;
+            } else {
+                // It's a search term - use DuckDuckGo search (works better with proxies)
+                url = 'https://duckduckgo.com/?q=' + encodeURIComponent(input);
+            }
+            
+            // Update input with final URL
+            urlInput.value = url;
+            
+            // Show loading indicator
+            const container = iframe.closest('.iframe-container');
+            if (container) {
+                const loadingDiv = container.querySelector('.loading');
+                if (loadingDiv) {
+                    loadingDiv.style.display = 'block';
+                }
+            }
+            
+            // Load URL in iframe through proxy
+            if (PROXY_URL && PROXY_URL !== 'YOUR_CLOUDFLARE_WORKER_URL') {
+                // Use proxy to bypass CORS and iframe restrictions
+                // Add device mode parameter
+                iframe.src = PROXY_URL + '?url=' + encodeURIComponent(url) + '&mode=' + deviceMode;
+            } else {
+                // Direct load (will have iframe restrictions)
+                iframe.src = url;
+                console.warn('Proxy not configured. Some sites may not load. Set PROXY_URL in the code.');
+            }
+        }
+
+        // ========================================
+        // DEVICE MODE FUNCTIONS
+        // ========================================
+        
+        // Change device mode (mobile or desktop)
+        function setDeviceMode(mode) {
+            deviceMode = mode;
+            
+            // Update button states
+            const mobileBtn = document.getElementById('mobileBtn');
+            const desktopBtn = document.getElementById('desktopBtn');
+            
+            if (mode === 'mobile') {
+                mobileBtn.classList.add('active');
+                desktopBtn.classList.remove('active');
+            } else {
+                mobileBtn.classList.remove('active');
+                desktopBtn.classList.add('active');
+            }
+            
+            // Reload all visible iframes with new mode
+            reloadAllIframes();
+        }
+
+        // Reload all iframes with current device mode
+        function reloadAllIframes() {
+            const container = document.getElementById('gridContainer');
+            let maxIframes = 3;
+            if (container.classList.contains('layout-4')) maxIframes = 4;
+            if (container.classList.contains('layout-5')) maxIframes = 5;
+            
+            for (let i = 1; i <= maxIframes; i++) {
+                const iframe = document.getElementById(`iframe${i}`);
+                const urlInput = document.getElementById(`urlInput${i}`);
+                
+                if (iframe && iframe.src && iframe.src !== '' && urlInput.value.trim() !== '') {
+                    // Reload with new device mode
+                    loadUrl(i);
+                }
+            }
+        }
+
+        // ========================================
+        // FUNCTION TO CHANGE LAYOUT
+        // ========================================
+        function setLayout(numWebs) {
+            const container = document.getElementById('gridContainer');
+            const buttons = document.querySelectorAll('.btn');
+            
+            // Remove all layout classes
+            container.classList.remove('layout-3', 'layout-4', 'layout-5');
+            
+            // Add the appropriate layout class
+            container.classList.add(`layout-${numWebs}`);
+            
+            // Update active buttons
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(numWebs.toString())) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // ========================================
+        // AUXILIARY FUNCTIONS (OPTIONAL)
+        // ========================================
+        // Function to change a specific URL dynamically from console
+        function changeWebUrl(webNumber, newUrl) {
+            const urlInput = document.getElementById(`urlInput${webNumber}`);
+            if (urlInput) {
+                urlInput.value = newUrl;
+                loadUrl(webNumber);
+            }
+        }
+
+        // Example usage from browser console:
+        // changeWebUrl(1, 'https://www.example.com');
+
+
+        // ========================================
+        // SYNCHRONIZED SCROLL FUNCTIONS
+        // ========================================
+        
+        // Toggle synchronized scroll on/off
+        function toggleSyncScroll() {
+            syncScrollEnabled = !syncScrollEnabled;
+            const syncControl = document.getElementById('syncScrollControl');
+            const syncButton = document.querySelector('.btn-sync');
+            
+            if (syncScrollEnabled) {
+                syncControl.classList.add('active');
+                syncButton.classList.add('active');
+                // Reset slider when activating
+                document.getElementById('scrollSlider').value = 0;
+                document.getElementById('scrollPercentage').textContent = '0%';
+            } else {
+                syncControl.classList.remove('active');
+                syncButton.classList.remove('active');
+            }
+        }
+
+        // Synchronize scroll of all iframes
+        function syncScroll(percentage) {
+            if (!syncScrollEnabled) return;
+            
+            // Update displayed percentage
+            document.getElementById('scrollPercentage').textContent = percentage + '%';
+            
+            // Get all visible iframes
+            const container = document.getElementById('gridContainer');
+            let maxIframes = 3;
+            if (container.classList.contains('layout-4')) maxIframes = 4;
+            if (container.classList.contains('layout-5')) maxIframes = 5;
+            
+            // Apply scroll to each iframe
+            for (let i = 1; i <= maxIframes; i++) {
+                const iframe = document.getElementById(`iframe${i}`);
+                if (iframe && iframe.contentWindow) {
+                    try {
+                        // Try to scroll in the iframe
+                        // Note: this will only work if the iframe is from the same origin
+                        // or if the site allows cross-origin access
+                        const doc = iframe.contentWindow.document;
+                        const scrollHeight = doc.documentElement.scrollHeight - doc.documentElement.clientHeight;
+                        const scrollPosition = (scrollHeight * percentage) / 100;
+                        iframe.contentWindow.scrollTo({
+                            top: scrollPosition,
+                            behavior: 'smooth'
+                        });
+                    } catch (e) {
+                        // If CORS error, could try with postMessage
+                        // (would require the site in the iframe to listen to these messages)
+                        console.warn(`Cannot control scroll of iframe ${i} due to CORS restrictions`);
+                    }
+                }
+            }
+        }
+
+        // ========================================
+        // LISTENER FOR MOUSE WHEEL SCROLL
+        // ========================================
+        // Allow scroll control with mouse wheel when active
+        document.addEventListener('wheel', function(e) {
+            if (!syncScrollEnabled) return;
+            
+            // Prevent normal scroll
+            e.preventDefault();
+            
+            // Get current slider value
+            const slider = document.getElementById('scrollSlider');
+            let currentValue = parseInt(slider.value);
+            
+            // Adjust value according to scroll direction
+            // positive deltaY = scroll down, negative = scroll up
+            const delta = e.deltaY > 0 ? 2 : -2;
+            currentValue = Math.max(0, Math.min(100, currentValue + delta));
+            
+            // Update slider and synchronize
+            slider.value = currentValue;
+            syncScroll(currentValue);
+        }, { passive: false });
+    </script>
+</body>
+</html>
