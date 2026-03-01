@@ -74,6 +74,7 @@ To verify your proxy is working:
 ## 🆓 Free Tier Limits
 
 Cloudflare Workers free tier includes:
+
 - ✅ **100,000 requests per day**
 - ✅ **Unlimited workers**
 - ✅ **No credit card required**
@@ -149,6 +150,7 @@ You can add caching to improve performance for frequently accessed sites.
 ## 💬 Need Help?
 
 If you encounter issues:
+
 1. Check the browser console (F12) for errors
 2. Visit your worker URL directly to see if it's running
 3. Verify the PROXY_URL is set correctly in the HTML file

@@ -3,6 +3,7 @@
 ## 🔍 Problema Actual: Errores CORS
 
 Estás viendo errores como:
+
 ```
 Access to font at 'https://duckduckgo.com/font/...' has been blocked by CORS policy
 ```
@@ -10,6 +11,7 @@ Access to font at 'https://duckduckgo.com/font/...' has been blocked by CORS pol
 ### ¿Por qué pasa esto?
 
 Cuando cargas una página a través del proxy:
+
 1. ✅ El HTML se carga a través del proxy (funciona)
 2. ❌ Las fuentes, scripts e imágenes intentan cargarse DIRECTAMENTE desde el sitio original
 3. ❌ El navegador bloquea estos recursos por CORS
@@ -21,6 +23,7 @@ Cuando cargas una página a través del proxy:
 Algunos sitios funcionan mejor que otros con proxies. Usa estos:
 
 **✅ Sitios que funcionan EXCELENTE:**
+
 - `wikipedia.org` - Perfecto
 - `github.com` - Muy bien
 - `stackoverflow.com` - Bien
@@ -28,11 +31,13 @@ Algunos sitios funcionan mejor que otros con proxies. Usa estos:
 - `example.com` - Perfecto
 
 **⚠️ Sitios con problemas menores:**
+
 - `duckduckgo.com` - Funciona pero con errores de fuentes (no afecta funcionalidad)
 - `bing.com` - Similar
 - `reddit.com` - Algunos recursos fallan
 
 **❌ Sitios que NO funcionan:**
+
 - `google.com` - Bloquea proxies activamente
 - `facebook.com` - Protecciones muy fuertes
 - `instagram.com` - Igual que Facebook
@@ -41,6 +46,7 @@ Algunos sitios funcionan mejor que otros con proxies. Usa estos:
 ### Solución 2: Ignorar los Errores de Consola
 
 Los errores CORS de fuentes y recursos NO CRÍTICOS son normales:
+
 - ✅ La página funciona
 - ✅ El contenido se muestra
 - ❌ Algunas fuentes no cargan (usa fuentes del sistema)
@@ -61,16 +67,19 @@ Esto es mucho más complejo y puede romper funcionalidad.
 ## 📊 Comparación de Buscadores
 
 ### DuckDuckGo
+
 - ✅ Funciona en el proxy
 - ⚠️ Errores CORS de fuentes (no afecta búsqueda)
 - ✅ Resultados se muestran correctamente
 - ✅ Links funcionan
 
 ### Google
+
 - ❌ Bloquea el proxy (Error 429)
 - ❌ No recomendado
 
 ### Bing
+
 - ✅ Funciona mejor que Google
 - ⚠️ Algunos errores CORS
 - ✅ Resultados funcionan
@@ -78,25 +87,31 @@ Esto es mucho más complejo y puede romper funcionalidad.
 ## 🎯 Recomendación Final
 
 ### Para Búsquedas:
+
 1. **Usa DuckDuckGo** (ya configurado)
 2. Ignora los errores de fuentes en consola
 3. Si te molestan, usa Wikipedia para buscar
 
 ### Para Sitios Directos:
+
 Carga estos sitios que funcionan perfectamente:
+
 - `en.wikipedia.org` - Busca aquí en lugar de Google
 - `github.com` - Para código
 - `stackoverflow.com` - Para programación
 - `reddit.com` - Para discusiones
 
 ### Para Google:
+
 Si realmente necesitas Google:
+
 1. Abre Google en una pestaña normal (fuera del visor)
 2. O usa la búsqueda de Wikipedia
 
 ## 🔧 Actualización del Proxy
 
 He mejorado el proxy para:
+
 - ✅ Agregar headers CORS más permisivos
 - ✅ Manejar preflight requests
 - ✅ Eliminar más headers restrictivos
@@ -106,18 +121,22 @@ He mejorado el proxy para:
 ## 💡 Entendiendo los Errores
 
 ### Errores que puedes ignorar:
+
 ```
 Access to font at '...' has been blocked by CORS
 Access to script at '...' has been blocked by CORS
 ```
+
 → La página funciona, solo faltan recursos no críticos
 
 ### Errores que SÍ importan:
+
 ```
 429 Too Many Requests
 500 Internal Server Error
 Failed to fetch
 ```
+
 → La página no carga, necesitas cambiar de sitio
 
 ## 🎮 Prueba Esto
